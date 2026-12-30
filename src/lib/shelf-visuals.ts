@@ -12,22 +12,47 @@ function hashString(value: string): number {
   return Math.abs(hash);
 }
 
+// Jede Regal-Reihe ist ein eigener CSS-Container (container-type: inline-size,
+// siehe ShelfRowDropzone); alle Maße unten werden deshalb in cqw (Prozent der
+// tatsächlichen Reihenbreite) statt in festen Pixeln angegeben. Die cqw-Werte
+// sind so kalibriert, dass sie bei REFERENCE_ROW_WIDTH (heutige Desktop-Breite
+// einer Reihe) exakt den bisherigen Pixelwerten entsprechen – am Desktop
+// bleibt die Optik unverändert, auf schmalen Bildschirmen schrumpft jedes Buch
+// proportional mit, statt die Reihe zum Überlaufen zu bringen.
+const REFERENCE_ROW_WIDTH = 684;
+
+function cqw(px: number): string {
+  return `${(px / REFERENCE_ROW_WIDTH) * 100}cqw`;
+}
+
 const MIN_WIDTH = 34;
 const MAX_WIDTH = 70;
 
-export function spineWidth(pageCount: number | null): number {
-  if (!pageCount || pageCount <= 0) return MIN_WIDTH + 10;
-  const scaled = MIN_WIDTH + pageCount / 14;
-  return Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, scaled)));
+export function spineWidth(pageCount: number | null): string {
+  let px: number;
+  if (!pageCount || pageCount <= 0) {
+    px = MIN_WIDTH + 10;
+  } else {
+    const scaled = MIN_WIDTH + pageCount / 14;
+    px = Math.round(Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, scaled)));
+  }
+  return `clamp(22px, ${cqw(px)}, ${px}px)`;
 }
 
 const MIN_HEIGHT = 196;
 const HEIGHT_RANGE = 40;
 
-export function spineHeight(id: string): number {
+export function spineHeight(id: string): string {
   const hash = hashString(id + "-height");
-  return MIN_HEIGHT + (hash % HEIGHT_RANGE);
+  const px = MIN_HEIGHT + (hash % HEIGHT_RANGE);
+  return `clamp(128px, ${cqw(px)}, ${px}px)`;
 }
+
+// Mindesthöhe einer Reihe (siehe wooden-shelf.tsx): dieselbe Pixel-Referenz
+// wie die größtmögliche Buchrücken-Höhe plus Innenabstand der Reihe.
+const ROW_MIN_HEIGHT_PX = 265;
+
+export const ROW_MIN_HEIGHT = `clamp(160px, ${cqw(ROW_MIN_HEIGHT_PX)}, ${ROW_MIN_HEIGHT_PX}px)`;
 
 // Kuratierte Ledertonpalette statt bunter Zufallsfarben – wirkt wie eine
 // alte, edle Bibliothek statt einem bunt gemischten Regal.

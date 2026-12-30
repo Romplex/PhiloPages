@@ -65,29 +65,6 @@ export function SpineOrnament({ variant, className }: { variant: number; classNa
   );
 }
 
-export function ShelfCrest({ className }: { className?: string }) {
-  const gradId = useId();
-  return (
-    <svg viewBox="0 0 120 40" className={className} aria-hidden="true">
-      <GoldDefs id={gradId} />
-      <path
-        d="M60 4c-6 6-16 8-28 7 3 10 12 16 28 20 16-4 25-10 28-20-12 1-22-1-28-7Z"
-        fill="none"
-        stroke={`url(#${gradId})`}
-        strokeWidth="1.5"
-      />
-      <circle cx="60" cy="15" r="3" fill={`url(#${gradId})`} />
-      <path
-        d="M18 15c-6 1-11 4-14 8M102 15c6 1 11 4 14 8"
-        fill="none"
-        stroke={`url(#${gradId})`}
-        strokeWidth="1.3"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
 export function ShelfFoot({ className }: { className?: string }) {
   const gradId = useId();
   return (
@@ -152,104 +129,79 @@ export function ShelfBracket({ className }: { className?: string }) {
   );
 }
 
-// Drei Entwürfe der Heidelberger Alten Brücke mit Brückentor, als schlichte
-// Goldlinien-Illustration (kein Fotorealismus) – zur Auswahl, welche ins
-// Bücherregal kommt. Alle teilen sich die Turm-Zeichnung des Brückentors.
+// Heidelberger Skyline als solide Gold-Silhouette (Kirchturm, Altstadt,
+// Brückenbögen, Brückentor) – eigene Komposition im Stil einer
+// Skyline-Silhouette, nicht das Vorbild-Foto nachgezeichnet. Fenster/Bögen
+// sind als separate, dunkel gefüllte Formen "ausgestanzt", damit sie wie
+// echte Aussparungen wirken statt wie aufgemalte Flecken.
+export function HeidelbergSkyline({ className }: { className?: string }) {
+  const gradId = useId();
+  const gold = `url(#${gradId})`;
+  const cut = "#241509";
 
-function BridgeTowers({ gradId, x = 0 }: { gradId: string; x?: number }) {
-  const url = `url(#${gradId})`;
   return (
-    <g transform={`translate(${x},0)`}>
-      {/* linker Turm */}
-      <rect x="0" y="34" width="18" height="40" fill="none" stroke={url} strokeWidth="1.8" />
-      <path d="M-2 34 L9 16 L20 34 Z" fill="none" stroke={url} strokeWidth="1.8" />
-      <circle cx="9" cy="12" r="2" fill={url} />
-      <rect x="5" y="44" width="8" height="11" fill="none" stroke={url} strokeWidth="1.1" />
-      {/* rechter Turm */}
-      <rect x="38" y="34" width="18" height="40" fill="none" stroke={url} strokeWidth="1.8" />
-      <path d="M36 34 L47 16 L58 34 Z" fill="none" stroke={url} strokeWidth="1.8" />
-      <circle cx="47" cy="12" r="2" fill={url} />
-      <rect x="43" y="44" width="8" height="11" fill="none" stroke={url} strokeWidth="1.1" />
-      {/* Torbogen zwischen den Türmen */}
+    <svg viewBox="0 0 480 130" className={cn("block", className)} aria-hidden="true">
+      <GoldDefs id={gradId} />
+
+      {/* Bäume */}
+      <ellipse cx="16" cy="104" rx="11" ry="18" fill={gold} />
+      <ellipse cx="464" cy="104" rx="11" ry="18" fill={gold} />
+
+      {/* Kirchturm links */}
+      <rect x="34" y="52" width="22" height="64" fill={gold} />
+      <polygon points="45,8 59,52 31,52" fill={gold} />
+      <circle cx="45" cy="6" r="2.2" fill={gold} />
+      <rect x="41" y="88" width="4" height="10" fill={cut} />
+
+      {/* Altstadt-Silhouette */}
+      <polygon points="60,80 74,62 88,80" fill={gold} />
+      <rect x="60" y="80" width="28" height="36" fill={gold} />
+
+      <rect x="92" y="46" width="34" height="70" fill={gold} />
+      <rect x="100" y="34" width="6" height="14" fill={gold} />
+      <rect x="99" y="58" width="7" height="10" fill={cut} />
+      <rect x="112" y="58" width="7" height="10" fill={cut} />
+      <rect x="99" y="88" width="7" height="10" fill={cut} />
+      <rect x="112" y="88" width="7" height="10" fill={cut} />
+
+      <polygon points="128,64 150,46 172,64" fill={gold} />
+      <rect x="128" y="64" width="44" height="52" fill={gold} />
+      <rect x="137" y="80" width="8" height="12" fill={cut} />
+      <rect x="155" y="80" width="8" height="12" fill={cut} />
+
+      <rect x="176" y="76" width="30" height="40" fill={gold} />
+      <rect x="187" y="90" width="7" height="10" fill={cut} />
+
+      {/* geschwungene Linie über der Altstadt, wie im Vorbild */}
       <path
-        d="M18 74 L18 54 Q28 42 38 54 L38 74"
+        d="M176 58 Q240 14 304 56"
         fill="none"
-        stroke={url}
-        strokeWidth="1.8"
+        stroke={gold}
+        strokeWidth="1.6"
+        strokeLinecap="round"
       />
-    </g>
-  );
-}
 
-// A – Nur das Brückentor: zentriert, kräftig und einfach.
-export function BridgeOrnamentA({ className }: { className?: string }) {
-  const gradId = useId();
-  return (
-    <svg viewBox="0 0 58 80" className={className} aria-hidden="true">
-      <GoldDefs id={gradId} />
-      <BridgeTowers gradId={gradId} />
-    </svg>
-  );
-}
+      {/* Brückentor */}
+      <polygon points="325,32 339,58 311,58" fill={gold} />
+      <rect x="311" y="58" width="28" height="58" fill={gold} />
+      <circle cx="325" cy="30" r="2.2" fill={gold} />
 
-// B – Brücke mit Bögen über den Neckar, Brückentor am Ufer.
-export function BridgeOrnamentB({ className }: { className?: string }) {
-  const gradId = useId();
-  const url = `url(#${gradId})`;
-  const arches = [30, 75, 120, 165, 210];
-  return (
-    <svg viewBox="0 0 300 90" className={className} aria-hidden="true">
-      <GoldDefs id={gradId} />
-      <line x1="2" y1="74" x2="240" y2="74" stroke={url} strokeWidth="1.6" />
-      {arches.map((cx) => (
-        <path key={cx} d={`M${cx - 20} 74 Q${cx} 52 ${cx + 20} 74`} fill="none" stroke={url} strokeWidth="1.3" />
-      ))}
-      {[2, 47, 92, 137, 182, 230].map((x) => (
-        <line key={x} x1={x} y1="74" x2={x} y2="80" stroke={url} strokeWidth="1.3" />
-      ))}
-      <BridgeTowers gradId={gradId} x={236} />
-    </svg>
-  );
-}
+      <polygon points="383,32 397,58 369,58" fill={gold} />
+      <rect x="369" y="58" width="28" height="58" fill={gold} />
+      <circle cx="383" cy="30" r="2.2" fill={gold} />
 
-// C – wie B, zusätzlich die Silhouette des Heidelberger Schlosses auf dem
-// Hügel im Hintergrund.
-export function BridgeOrnamentC({ className }: { className?: string }) {
-  const gradId = useId();
-  const url = `url(#${gradId})`;
-  const arches = [26, 65, 104, 143];
-  return (
-    <svg viewBox="0 0 260 100" className={className} aria-hidden="true">
-      <GoldDefs id={gradId} />
-      {/* Hügelandeutung */}
-      <path
-        d="M165 84 Q195 58 240 66"
-        fill="none"
-        stroke={url}
-        strokeOpacity="0.6"
-        strokeWidth="1.1"
-      />
-      {/* Schloss-Silhouette */}
-      <g transform="translate(192,26)">
-        <rect x="0" y="16" width="34" height="20" fill="none" stroke={url} strokeWidth="1.2" />
+      <rect x="339" y="78" width="30" height="38" fill={gold} />
+      <path d="M339 96 a15 15 0 0 1 30 0 v20 h-30 Z" fill={cut} />
+
+      {/* Brückenbögen über die volle Breite */}
+      <rect x="8" y="108" width="464" height="16" fill={gold} />
+      {[36, 80, 124, 168, 212, 256, 300, 344, 388, 432].map((cx) => (
         <path
-          d="M0 16 h5 v-5 h5 v5 h5 v-7 h4 v7 h5 v-5 h5 v5 h5 v-7 h5 v7"
-          fill="none"
-          stroke={url}
-          strokeWidth="1"
+          key={cx}
+          d={`M${cx - 18} 124 A 18 18 0 0 1 ${cx + 18} 124 Z`}
+          fill={cut}
         />
-        <rect x="-8" y="6" width="9" height="30" fill="none" stroke={url} strokeWidth="1.2" />
-        <path d="M-8 6 L-3.5 -4 L1 6" fill="none" stroke={url} strokeWidth="1" />
-      </g>
-      {/* Brücke mit Bögen */}
-      <line x1="2" y1="74" x2="204" y2="74" stroke={url} strokeWidth="1.6" />
-      {arches.map((cx) => (
-        <path key={cx} d={`M${cx - 18} 74 Q${cx} 54 ${cx + 18} 74`} fill="none" stroke={url} strokeWidth="1.2" />
       ))}
-      {[2, 39, 78, 117, 156, 196] .map((x) => (
-        <line key={x} x1={x} y1="74" x2={x} y2="80" stroke={url} strokeWidth="1.2" />
-      ))}
-      <BridgeTowers gradId={gradId} x={200} />
     </svg>
   );
 }

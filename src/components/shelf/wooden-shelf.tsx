@@ -18,16 +18,14 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { BookSpine } from "./book-spine";
 import {
-  BridgeOrnamentA,
-  BridgeOrnamentB,
-  BridgeOrnamentC,
+  HeidelbergSkyline,
   ShelfBracket,
-  ShelfCrest,
   ShelfFoot,
   ShelfPediment,
   WoodGrainOverlay,
 } from "./shelf-ornaments";
 import { BookDetailDialog } from "@/components/library/book-detail-dialog";
+import { ROW_MIN_HEIGHT } from "@/lib/shelf-visuals";
 import { fetchShelfBooks, persistShelfPlacement } from "@/lib/queries/shelf";
 import { fetchProfile } from "@/lib/queries/profile";
 import type { UserBookRow } from "@/lib/queries/library";
@@ -37,11 +35,6 @@ import { useAuth } from "@/lib/auth/auth-provider";
 // mehrstöckiges Möbelstück wirken – daher immer mindestens 3 Fächer. Reihen
 // wachsen automatisch mit, falls ein Buch einer höheren Reihe zugeordnet ist.
 const MIN_TIERS = 3;
-
-// Reicht für die höchstmögliche Buchrücken-Höhe (siehe shelf-visuals.ts,
-// MIN_HEIGHT + HEIGHT_RANGE = 236) plus die Innenabstände der Reihe – damit
-// jede Reihe gleich tief wirkt, auch wenn sie leer oder fast leer ist.
-const ROW_MIN_HEIGHT = 265;
 
 function groupByRow(books: UserBookRow[]): UserBookRow[][] {
   const maxRow = books.reduce((max, b) => Math.max(max, b.shelf_row), -1);
@@ -71,7 +64,7 @@ function ShelfRowDropzone({
     <SortableContext items={items.map((b) => b.id)} strategy={rectSortingStrategy}>
       <div
         ref={setNodeRef}
-        style={{ minHeight: ROW_MIN_HEIGHT }}
+        style={{ minHeight: ROW_MIN_HEIGHT, containerType: "inline-size" }}
         className="flex items-end gap-1.5 px-1 pt-5 pb-1.5"
       >
         {items.map((item) => (
@@ -214,14 +207,16 @@ export function WoodenShelf() {
     reorderMutation.mutate({ rows: rowsToSave, flat: working.flat() });
   }
 
-  const nameplateText = profile ? `${profile.username} · BIBLIOTHEK` : "BIBLIOTHEK";
+  const nameplateText = profile
+    ? `${profile.display_name || profile.username} · BIBLIOTHEK`
+    : "BIBLIOTHEK";
 
   return (
     <>
       {/* Die Leseecke: ein eigener, dämmriger Bereich statt freistehendem
           Kasten auf hellem Seitenhintergrund – nur dieser Abschnitt bekommt
           den dunklen, warmen Look. */}
-      <div className="relative overflow-hidden rounded-3xl bg-[radial-gradient(ellipse_at_50%_15%,#3c2a1d_0%,#1c140e_55%,#0d0a07_100%)] px-4 py-10 shadow-[inset_0_0_80px_rgba(0,0,0,0.6)] sm:px-10">
+      <div className="relative overflow-hidden rounded-3xl bg-[radial-gradient(ellipse_at_50%_15%,#3c2a1d_0%,#1c140e_55%,#0d0a07_100%)] px-3 py-6 shadow-[inset_0_0_80px_rgba(0,0,0,0.6)] sm:px-10 sm:py-10">
         <div className="relative mx-auto max-w-3xl">
           <div className="relative min-w-0">
             {/* Warmer, märchenhafter Schein hinter dem Kabinett */}
@@ -236,8 +231,8 @@ export function WoodenShelf() {
 
             <div className="relative z-10 -mb-px">
               <ShelfPediment />
-              <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-3">
-                <ShelfCrest className="h-10 w-28 shrink-0 text-[#d9b24c]" />
+              <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-2">
+                <HeidelbergSkyline className="h-14 w-full max-w-[380px] px-4 sm:h-16" />
               </div>
             </div>
 
@@ -321,23 +316,6 @@ export function WoodenShelf() {
             </div>
           </div>
         </div>
-      </div>
-
-      {/* TEMPORÄR – drei Entwürfe für die Bogen-Illustration zum Vergleich,
-          wird entfernt, sobald eine Variante ausgewählt ist. */}
-      <div className="mt-4 grid grid-cols-3 gap-3 rounded-xl bg-[#1c140e] p-4">
-        {[
-          { label: "A – Brückentor", Comp: BridgeOrnamentA },
-          { label: "B – Brücke", Comp: BridgeOrnamentB },
-          { label: "C – Brücke mit Schloss", Comp: BridgeOrnamentC },
-        ].map(({ label, Comp }) => (
-          <div key={label} className="flex flex-col items-center gap-2">
-            <div className="flex h-24 w-full items-center justify-center rounded-md bg-[radial-gradient(ellipse_at_50%_30%,#3c2a1d_0%,#1c140e_70%)] p-2">
-              <Comp className="h-full w-full" />
-            </div>
-            <span className="text-xs text-[#d9c9a8]/70">{label}</span>
-          </div>
-        ))}
       </div>
 
       <BookDetailDialog
