@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import {
   DndContext,
+  DragOverlay,
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
@@ -10,13 +11,12 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
-  type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BookSpine } from "./book-spine";
+import { BookSpine, BookSpineOverlay } from "./book-spine";
 import {
   HeidelbergSkyline,
   ShelfBracket,
@@ -80,6 +80,7 @@ export function WoodenShelf() {
   const queryClient = useQueryClient();
   const [selected, setSelected] = useState<UserBookRow | null>(null);
   const [localTiers, setLocalTiers] = useState<UserBookRow[][] | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const dragStartRowRef = useRef<number | null>(null);
   // Schnappschuss der Reihen bei Drag-Beginn: handleDragEnd baut das
   // Endergebnis unabhängig davon, ob/wie oft handleDragOver zwischendurch
@@ -130,37 +131,17 @@ export function WoodenShelf() {
   function handleDragStart(event: DragStartEvent) {
     dragStartTiersRef.current = tiers;
     dragStartRowRef.current = findRowIndex(tiers, String(event.active.id));
-  }
-
-  // Bewegt das Buch beim Ziehen sofort visuell in die Ziel-Reihe, sobald der
-  // Zeiger eine andere Reihe berührt – macht reihenübergreifendes Ziehen
-  // sichtbar/fühlbar, statt erst beim Loslassen zu springen.
-  function handleDragOver(event: DragOverEvent) {
-    const { active, over } = event;
-    if (!over) return;
-    const activeId = String(active.id);
-    const overId = String(over.id);
-
-    const activeRow = findRowIndex(tiers, activeId);
-    const overRow = overId.startsWith("row-") ? Number(overId.slice(4)) : findRowIndex(tiers, overId);
-    if (activeRow === -1 || overRow === -1 || activeRow === overRow) return;
-
-    const next = tiers.map((row) => [...row]);
-    const activeIndex = next[activeRow].findIndex((b) => b.id === activeId);
-    if (activeIndex === -1) return;
-    const [moved] = next[activeRow].splice(activeIndex, 1);
-    const overIndex = next[overRow].findIndex((b) => b.id === overId);
-    next[overRow].splice(overIndex === -1 ? next[overRow].length : overIndex, 0, moved);
-    setLocalTiers(next);
+    setActiveId(String(event.active.id));
   }
 
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
-    const activeId = String(active.id);
+    const activeBookId = String(active.id);
     const sourceRow = dragStartRowRef.current;
     const baseTiers = dragStartTiersRef.current ?? tiers;
     dragStartRowRef.current = null;
     dragStartTiersRef.current = null;
+    setActiveId(null);
 
     if (!over || sourceRow === null) {
       setLocalTiers(null);
@@ -174,12 +155,14 @@ export function WoodenShelf() {
       return;
     }
 
-    // Endergebnis immer aus dem Stand bei Drag-Beginn aufbauen, nicht aus dem
-    // ggf. durch handleDragOver bereits veränderten Zwischenstand – so ist
-    // das Ergebnis unabhängig davon, ob der Zeiger unterwegs über der
-    // Zielreihe "gesehen" wurde.
+    // Reihen werden erst jetzt, beim Loslassen, tatsächlich neu aufgebaut –
+    // während des Ziehens selbst bleiben die echten Listen unangetastet
+    // (siehe DragOverlay weiter unten). Das verhindert, dass der gezogene
+    // Buchrücken mitten im Drag von einer Regal-Reihe in eine andere
+    // DOM-Elternstruktur wandert, was den nativen Drag-Vorgang des Browsers
+    // abbrechen würde.
     const working = baseTiers.map((row) => [...row]);
-    const activeIndexInSource = working[sourceRow].findIndex((b) => b.id === activeId);
+    const activeIndexInSource = working[sourceRow].findIndex((b) => b.id === activeBookId);
     if (activeIndexInSource === -1) {
       setLocalTiers(null);
       return;
@@ -204,7 +187,17 @@ export function WoodenShelf() {
     if (sourceRow !== destRow) {
       rowsToSave[sourceRow] = working[sourceRow].map((b) => b.id);
     }
-    reorderMutation.mutate({ rows: rowsToSave, flat: working.flat() });
+
+    // shelf_row/position_in_shelf auf jedem Buch selbst mitschreiben, nicht
+    // nur die Reihenfolge der Arrays ändern: groupByRow() liest beim nächsten
+    // Rendern (sobald localTiers nach Erfolg wieder auf null gesetzt wird)
+    // wieder aus genau diesen Feldern – sonst würde die Ansicht kurz auf die
+    // alte Anordnung "zurückspringen", obwohl in der Datenbank schon die
+    // neue Platzierung gespeichert ist.
+    const flat = working.flatMap((rowItems, rowIdx) =>
+      rowItems.map((book, idx) => ({ ...book, shelf_row: rowIdx, position_in_shelf: idx }))
+    );
+    reorderMutation.mutate({ rows: rowsToSave, flat });
   }
 
   const nameplateText = profile
@@ -281,8 +274,8 @@ export function WoodenShelf() {
                       sensors={sensors}
                       collisionDetection={pointerWithin}
                       onDragStart={handleDragStart}
-                      onDragOver={handleDragOver}
                       onDragEnd={handleDragEnd}
+                      onDragCancel={() => setActiveId(null)}
                     >
                       {tiers.map((row, rowIndex) => (
                         <div key={rowIndex}>
@@ -301,6 +294,14 @@ export function WoodenShelf() {
                           </div>
                         </div>
                       ))}
+                      <DragOverlay>
+                        {activeId
+                          ? (() => {
+                              const activeBook = flatBooks.find((b) => b.id === activeId);
+                              return activeBook ? <BookSpineOverlay item={activeBook} /> : null;
+                            })()
+                          : null}
+                      </DragOverlay>
                     </DndContext>
                   )}
                 </div>
