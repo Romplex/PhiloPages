@@ -111,6 +111,7 @@ export function BookSpine({ item, onOpen }: { item: UserBookRow; onOpen: () => v
       {...attributes}
       {...listeners}
       type="button"
+      data-book-id={item.id}
       onClick={onOpen}
       title={item.books.title}
       style={{
@@ -127,7 +128,7 @@ export function BookSpine({ item, onOpen }: { item: UserBookRow; onOpen: () => v
       // während des Ziehens neu sortieren.
       className={cn(
         "group inline-flex shrink-0 cursor-grab touch-none appearance-none border-0 bg-transparent p-0 outline-none",
-        isDragging && "opacity-30"
+        isDragging && "opacity-20 grayscale"
       )}
     >
       <motion.div

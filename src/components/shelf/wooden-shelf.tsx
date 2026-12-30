@@ -46,6 +46,28 @@ function findRowIndex(tiers: UserBookRow[][], bookId: string): number {
   return tiers.findIndex((row) => row.some((b) => b.id === bookId));
 }
 
+// Wird beim Ablegen über freier Fläche einer Reihe gebraucht (statt über
+// einem bestimmten Buch): ohne das würde ein Drop auf leerem Platz immer ans
+// Ende der Reihe angehängt, selbst wenn links neben den vorhandenen Büchern
+// abgelegt wurde. Zählt stattdessen, wie viele Bücher der Zielreihe (das
+// gezogene selbst ausgenommen) weiter links liegen als die aktuelle
+// Zeigerposition des gezogenen Buchs, und nutzt das als Einfügeindex – so
+// landet ein Buch links, rechts oder mittig, je nachdem wo genau abgelegt
+// wurde.
+function dropIndexFromPosition(rowIndex: number, activeBookId: string, draggedCenterX: number): number {
+  const rowEl = document.querySelector<HTMLElement>(`[data-shelf-row="${rowIndex}"]`);
+  if (!rowEl) return Number.POSITIVE_INFINITY;
+  const buttons = Array.from(rowEl.querySelectorAll<HTMLButtonElement>("button[data-book-id]")).filter(
+    (b) => b.dataset.bookId !== activeBookId
+  );
+  let index = 0;
+  for (const btn of buttons) {
+    const rect = btn.getBoundingClientRect();
+    if (draggedCenterX > rect.left + rect.width / 2) index++;
+  }
+  return index;
+}
+
 // Eine Regal-Reihe ist gleichzeitig ein eigener Sortier-Container UND ein
 // eigenständiges Drop-Ziel (dnd-kits "Multiple Containers"-Muster): nur so
 // lässt sich ein Buch auch in eine leere oder fast leere Reihe ziehen, statt
@@ -64,6 +86,7 @@ function ShelfRowDropzone({
     <SortableContext items={items.map((b) => b.id)} strategy={rectSortingStrategy}>
       <div
         ref={setNodeRef}
+        data-shelf-row={rowIndex}
         style={{ minHeight: ROW_MIN_HEIGHT, containerType: "inline-size" }}
         className="flex items-end gap-1.5 px-1 pt-5 pb-1.5"
       >
@@ -170,8 +193,18 @@ export function WoodenShelf() {
     const [activeBook] = working[sourceRow].splice(activeIndexInSource, 1);
 
     const destItems = working[destRow];
-    let overIndex = overId.startsWith("row-") ? destItems.length : destItems.findIndex((b) => b.id === overId);
-    if (overIndex === -1) overIndex = destItems.length;
+    let overIndex: number;
+    if (overId.startsWith("row-")) {
+      const draggedRect = active.rect.current.translated ?? active.rect.current.initial;
+      const draggedCenterX = draggedRect ? draggedRect.left + draggedRect.width / 2 : null;
+      overIndex =
+        draggedCenterX === null
+          ? destItems.length
+          : Math.min(dropIndexFromPosition(destRow, activeBookId, draggedCenterX), destItems.length);
+    } else {
+      overIndex = destItems.findIndex((b) => b.id === overId);
+      if (overIndex === -1) overIndex = destItems.length;
+    }
 
     if (sourceRow === destRow && activeIndexInSource === overIndex) {
       setLocalTiers(null);
@@ -225,7 +258,7 @@ export function WoodenShelf() {
             <div className="relative z-10 -mb-px">
               <ShelfPediment />
               <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-2">
-                <HeidelbergSkyline className="h-14 w-full max-w-[380px] px-4 sm:h-16" />
+                <HeidelbergSkyline className="h-16 w-full max-w-[400px] px-3 sm:h-20" />
               </div>
             </div>
 
