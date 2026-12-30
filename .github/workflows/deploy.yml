@@ -29,13 +29,15 @@ jobs:
           NEXT_PUBLIC_GOOGLE_BOOKS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_BOOKS_API_KEY }}
 
       # Next.js schreibt den Static Export nach ./out (next.config.ts: output: "export")
-      - name: Upload via SFTP to Hostinger
-        uses: wlixcc/SFTP-Deploy-Action@v1.2.6
+      # Hostinger-"FTP-Konten" sind klassisches FTP/FTPS (kein SSH-SFTP),
+      # daher FTPS-fähige Action statt SSH-basiertem SFTP.
+      - name: Upload via FTPS to Hostinger
+        uses: SamKirkland/FTP-Deploy-Action@v4.4.0
         with:
-          username: ${{ secrets.HOSTINGER_SFTP_USERNAME }}
           server: ${{ secrets.HOSTINGER_SFTP_HOST }}
-          port: ${{ secrets.HOSTINGER_SFTP_PORT }}
+          username: ${{ secrets.HOSTINGER_SFTP_USERNAME }}
           password: ${{ secrets.HOSTINGER_SFTP_PASSWORD }}
-          local_path: "./out/*"
-          remote_path: ${{ secrets.HOSTINGER_REMOTE_PATH }}
-          sftp_only: true
+          port: ${{ secrets.HOSTINGER_SFTP_PORT }}
+          protocol: ftps
+          local-dir: "./out/"
+          server-dir: "${{ secrets.HOSTINGER_REMOTE_PATH }}/"
