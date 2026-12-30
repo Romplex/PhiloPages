@@ -88,6 +88,7 @@ function BookDetailForm({
 
   const invalidateLibrary = () => {
     queryClient.invalidateQueries({ queryKey: ["library", user?.id] });
+    queryClient.invalidateQueries({ queryKey: ["shelf", user?.id] });
   };
 
   const updateMutation = useMutation({

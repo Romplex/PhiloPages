@@ -3,6 +3,7 @@
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "motion/react";
+import { Star } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   GOLD_GRADIENT,
@@ -85,6 +86,17 @@ export function BookSpine({ item, onOpen }: { item: UserBookRow; onOpen: () => v
         >
           {item.books.title}
         </span>
+
+        {item.rating ? (
+          <div className="mt-1 mb-0.5 flex shrink-0 flex-wrap items-center justify-center gap-[1px] px-0.5">
+            {Array.from({ length: item.rating }).map((_, i) => (
+              <Star
+                key={i}
+                className="size-[7px] shrink-0 fill-[#e9cd7e] text-[#a9781f] drop-shadow-[0_1px_0_rgba(0,0,0,0.5)]"
+              />
+            ))}
+          </div>
+        ) : null}
 
         {/* Unterer goldener Bund */}
         <div
