@@ -1,5 +1,6 @@
 import { supabase } from "@/lib/supabase/client";
 import type { BookRow } from "./books";
+import { getNextShelfPlacement } from "./shelf";
 
 export type LibraryStatus = "want_to_read" | "reading" | "read";
 
@@ -13,6 +14,9 @@ export interface UserBookRow {
   review_text: string | null;
   progress_pages: number | null;
   shelf_id: string | null;
+  // Regal-Reihe (0-basiert); position_in_shelf ist die Reihenfolge innerhalb
+  // dieser Reihe, nicht mehr global über das ganze Regal.
+  shelf_row: number;
   position_in_shelf: number;
   started_at: string | null;
   finished_at: string | null;
@@ -37,9 +41,12 @@ export async function addBookToLibrary(
   bookId: string,
   status: LibraryStatus = "want_to_read"
 ): Promise<UserBookRow> {
+  // Neues Buch bekommt einen freien Platz am Regalende statt immer Reihe 0,
+  // Position 0 – sonst würde es ein vorhandenes Buch dort verdecken.
+  const placement = await getNextShelfPlacement(userId);
   const { data, error } = await supabase
     .from("user_books")
-    .insert({ user_id: userId, book_id: bookId, status })
+    .insert({ user_id: userId, book_id: bookId, status, ...placement })
     .select(SELECT_WITH_BOOK)
     .single();
   if (error) {

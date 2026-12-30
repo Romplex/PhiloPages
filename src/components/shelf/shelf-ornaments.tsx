@@ -152,6 +152,108 @@ export function ShelfBracket({ className }: { className?: string }) {
   );
 }
 
+// Drei Entwürfe der Heidelberger Alten Brücke mit Brückentor, als schlichte
+// Goldlinien-Illustration (kein Fotorealismus) – zur Auswahl, welche ins
+// Bücherregal kommt. Alle teilen sich die Turm-Zeichnung des Brückentors.
+
+function BridgeTowers({ gradId, x = 0 }: { gradId: string; x?: number }) {
+  const url = `url(#${gradId})`;
+  return (
+    <g transform={`translate(${x},0)`}>
+      {/* linker Turm */}
+      <rect x="0" y="34" width="18" height="40" fill="none" stroke={url} strokeWidth="1.8" />
+      <path d="M-2 34 L9 16 L20 34 Z" fill="none" stroke={url} strokeWidth="1.8" />
+      <circle cx="9" cy="12" r="2" fill={url} />
+      <rect x="5" y="44" width="8" height="11" fill="none" stroke={url} strokeWidth="1.1" />
+      {/* rechter Turm */}
+      <rect x="38" y="34" width="18" height="40" fill="none" stroke={url} strokeWidth="1.8" />
+      <path d="M36 34 L47 16 L58 34 Z" fill="none" stroke={url} strokeWidth="1.8" />
+      <circle cx="47" cy="12" r="2" fill={url} />
+      <rect x="43" y="44" width="8" height="11" fill="none" stroke={url} strokeWidth="1.1" />
+      {/* Torbogen zwischen den Türmen */}
+      <path
+        d="M18 74 L18 54 Q28 42 38 54 L38 74"
+        fill="none"
+        stroke={url}
+        strokeWidth="1.8"
+      />
+    </g>
+  );
+}
+
+// A – Nur das Brückentor: zentriert, kräftig und einfach.
+export function BridgeOrnamentA({ className }: { className?: string }) {
+  const gradId = useId();
+  return (
+    <svg viewBox="0 0 58 80" className={className} aria-hidden="true">
+      <GoldDefs id={gradId} />
+      <BridgeTowers gradId={gradId} />
+    </svg>
+  );
+}
+
+// B – Brücke mit Bögen über den Neckar, Brückentor am Ufer.
+export function BridgeOrnamentB({ className }: { className?: string }) {
+  const gradId = useId();
+  const url = `url(#${gradId})`;
+  const arches = [30, 75, 120, 165, 210];
+  return (
+    <svg viewBox="0 0 300 90" className={className} aria-hidden="true">
+      <GoldDefs id={gradId} />
+      <line x1="2" y1="74" x2="240" y2="74" stroke={url} strokeWidth="1.6" />
+      {arches.map((cx) => (
+        <path key={cx} d={`M${cx - 20} 74 Q${cx} 52 ${cx + 20} 74`} fill="none" stroke={url} strokeWidth="1.3" />
+      ))}
+      {[2, 47, 92, 137, 182, 230].map((x) => (
+        <line key={x} x1={x} y1="74" x2={x} y2="80" stroke={url} strokeWidth="1.3" />
+      ))}
+      <BridgeTowers gradId={gradId} x={236} />
+    </svg>
+  );
+}
+
+// C – wie B, zusätzlich die Silhouette des Heidelberger Schlosses auf dem
+// Hügel im Hintergrund.
+export function BridgeOrnamentC({ className }: { className?: string }) {
+  const gradId = useId();
+  const url = `url(#${gradId})`;
+  const arches = [26, 65, 104, 143];
+  return (
+    <svg viewBox="0 0 260 100" className={className} aria-hidden="true">
+      <GoldDefs id={gradId} />
+      {/* Hügelandeutung */}
+      <path
+        d="M165 84 Q195 58 240 66"
+        fill="none"
+        stroke={url}
+        strokeOpacity="0.6"
+        strokeWidth="1.1"
+      />
+      {/* Schloss-Silhouette */}
+      <g transform="translate(192,26)">
+        <rect x="0" y="16" width="34" height="20" fill="none" stroke={url} strokeWidth="1.2" />
+        <path
+          d="M0 16 h5 v-5 h5 v5 h5 v-7 h4 v7 h5 v-5 h5 v5 h5 v-7 h5 v7"
+          fill="none"
+          stroke={url}
+          strokeWidth="1"
+        />
+        <rect x="-8" y="6" width="9" height="30" fill="none" stroke={url} strokeWidth="1.2" />
+        <path d="M-8 6 L-3.5 -4 L1 6" fill="none" stroke={url} strokeWidth="1" />
+      </g>
+      {/* Brücke mit Bögen */}
+      <line x1="2" y1="74" x2="204" y2="74" stroke={url} strokeWidth="1.6" />
+      {arches.map((cx) => (
+        <path key={cx} d={`M${cx - 18} 74 Q${cx} 54 ${cx + 18} 74`} fill="none" stroke={url} strokeWidth="1.2" />
+      ))}
+      {[2, 39, 78, 117, 156, 196] .map((x) => (
+        <line key={x} x1={x} y1="74" x2={x} y2="80" stroke={url} strokeWidth="1.2" />
+      ))}
+      <BridgeTowers gradId={gradId} x={200} />
+    </svg>
+  );
+}
+
 // Feine Holzmaserung per SVG-Filter (Turbulence), als dezente Overlay-Textur
 // statt reiner Flaechen-Gradienten – wirkt deutlich hochwertiger.
 export function WoodGrainOverlay({ className }: { className?: string }) {
