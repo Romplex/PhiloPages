@@ -40,23 +40,40 @@ export function BookDetailDialog({
   item,
   open,
   onOpenChange,
+  coverLayoutId,
 }: {
   item: UserBookRow | null;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // Fuer die "Buch herausnehmen"-Animation vom Regal: dieselbe layoutId wie
+  // der Buchruecken, damit motion/react einen fließenden Übergang baut.
+  coverLayoutId?: string;
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         {item && (
-          <BookDetailForm key={item.id} item={item} onClose={() => onOpenChange(false)} />
+          <BookDetailForm
+            key={item.id}
+            item={item}
+            onClose={() => onOpenChange(false)}
+            coverLayoutId={coverLayoutId}
+          />
         )}
       </DialogContent>
     </Dialog>
   );
 }
 
-function BookDetailForm({ item, onClose }: { item: UserBookRow; onClose: () => void }) {
+function BookDetailForm({
+  item,
+  onClose,
+  coverLayoutId,
+}: {
+  item: UserBookRow;
+  onClose: () => void;
+  coverLayoutId?: string;
+}) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -131,7 +148,7 @@ function BookDetailForm({ item, onClose }: { item: UserBookRow; onClose: () => v
 
       <div className="grid grid-cols-[120px_1fr] gap-4">
         <div className="flex flex-col items-center gap-2">
-          <BookCover src={cover} title={item.books.title} />
+          <BookCover src={cover} title={item.books.title} layoutId={coverLayoutId} />
           <input
             ref={fileInputRef}
             type="file"
