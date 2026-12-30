@@ -1,0 +1,41 @@
+name: Build & Deploy to Hostinger
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build static export
+        run: npm run build
+        env:
+          NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.NEXT_PUBLIC_SUPABASE_URL }}
+          NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.NEXT_PUBLIC_SUPABASE_ANON_KEY }}
+          NEXT_PUBLIC_GOOGLE_BOOKS_API_KEY: ${{ secrets.NEXT_PUBLIC_GOOGLE_BOOKS_API_KEY }}
+
+      # Next.js schreibt den Static Export nach ./out (next.config.ts: output: "export")
+      - name: Upload via SFTP to Hostinger
+        uses: wlixcc/SFTP-Deploy-Action@v1.2.6
+        with:
+          username: ${{ secrets.HOSTINGER_SFTP_USERNAME }}
+          server: ${{ secrets.HOSTINGER_SFTP_HOST }}
+          port: ${{ secrets.HOSTINGER_SFTP_PORT }}
+          password: ${{ secrets.HOSTINGER_SFTP_PASSWORD }}
+          local_path: "./out/*"
+          remote_path: ${{ secrets.HOSTINGER_REMOTE_PATH }}
+          sftp_only: true
