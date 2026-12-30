@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import {
   DndContext,
   DragOverlay,
@@ -11,6 +11,7 @@ import {
   useSensor,
   useSensors,
   type DragEndEvent,
+  type DragOverEvent,
   type DragStartEvent,
 } from "@dnd-kit/core";
 import { SortableContext, rectSortingStrategy, sortableKeyboardCoordinates } from "@dnd-kit/sortable";
@@ -25,7 +26,7 @@ import {
   WoodGrainOverlay,
 } from "./shelf-ornaments";
 import { BookDetailDialog } from "@/components/library/book-detail-dialog";
-import { ROW_MIN_HEIGHT } from "@/lib/shelf-visuals";
+import { ROW_MIN_HEIGHT, spineHeight, spineWidth } from "@/lib/shelf-visuals";
 import { fetchShelfBooks, persistShelfPlacement } from "@/lib/queries/shelf";
 import { fetchProfile } from "@/lib/queries/profile";
 import type { UserBookRow } from "@/lib/queries/library";
@@ -68,6 +69,24 @@ function dropIndexFromPosition(rowIndex: number, activeBookId: string, draggedCe
   return index;
 }
 
+// Gestrichelter Platzhalter in der Zielreihe, solange über einer ANDEREN
+// Reihe als der Ursprungsreihe gezogen wird: das gezogene Buch bleibt dabei
+// unangetastet in seiner echten Reihe (nur ausgegraut), ein Umhängen in eine
+// andere Reihe während des Drags würde den nativen Drag-Vorgang des Browsers
+// abbrechen (siehe handleDragEnd). Dieser Platzhalter ist rein optisch und
+// Teil keiner SortableContext – er zeigt nur, wo das Buch landen würde.
+function BookGhostSlot({ item }: { item: UserBookRow }) {
+  const width = spineWidth(item.books.page_count);
+  const height = spineHeight(item.id);
+  return (
+    <div
+      aria-hidden
+      style={{ width, height }}
+      className="shrink-0 rounded-[2px] border-2 border-dashed border-[#d9b24c]/60 bg-[#d9b24c]/10"
+    />
+  );
+}
+
 // Eine Regal-Reihe ist gleichzeitig ein eigener Sortier-Container UND ein
 // eigenständiges Drop-Ziel (dnd-kits "Multiple Containers"-Muster): nur so
 // lässt sich ein Buch auch in eine leere oder fast leere Reihe ziehen, statt
@@ -76,12 +95,24 @@ function ShelfRowDropzone({
   rowIndex,
   items,
   onOpen,
+  ghost,
 }: {
   rowIndex: number;
   items: UserBookRow[];
   onOpen: (item: UserBookRow) => void;
+  ghost?: { index: number; item: UserBookRow } | null;
 }) {
   const { setNodeRef } = useDroppable({ id: `row-${rowIndex}` });
+  const children: ReactNode[] = [];
+  items.forEach((item, index) => {
+    if (ghost && ghost.index === index) {
+      children.push(<BookGhostSlot key="ghost-slot" item={ghost.item} />);
+    }
+    children.push(<BookSpine key={item.id} item={item} onOpen={() => onOpen(item)} />);
+  });
+  if (ghost && ghost.index >= items.length) {
+    children.push(<BookGhostSlot key="ghost-slot" item={ghost.item} />);
+  }
   return (
     <SortableContext items={items.map((b) => b.id)} strategy={rectSortingStrategy}>
       <div
@@ -90,9 +121,7 @@ function ShelfRowDropzone({
         style={{ minHeight: ROW_MIN_HEIGHT, containerType: "inline-size" }}
         className="flex items-end gap-1.5 px-1 pt-5 pb-1.5"
       >
-        {items.map((item) => (
-          <BookSpine key={item.id} item={item} onOpen={() => onOpen(item)} />
-        ))}
+        {children}
       </div>
     </SortableContext>
   );
@@ -104,6 +133,10 @@ export function WoodenShelf() {
   const [selected, setSelected] = useState<UserBookRow | null>(null);
   const [localTiers, setLocalTiers] = useState<UserBookRow[][] | null>(null);
   const [activeId, setActiveId] = useState<string | null>(null);
+  // Zeigt, in welcher ANDEREN Reihe (nicht der Ursprungsreihe) gerade ein
+  // Platzhalter für das gezogene Buch angezeigt werden soll – reine
+  // Anzeige-Vorschau, siehe BookGhostSlot/ShelfRowDropzone weiter oben.
+  const [overInfo, setOverInfo] = useState<{ row: number; index: number } | null>(null);
   const dragStartRowRef = useRef<number | null>(null);
   // Schnappschuss der Reihen bei Drag-Beginn: handleDragEnd baut das
   // Endergebnis unabhängig davon, ob/wie oft handleDragOver zwischendurch
@@ -157,6 +190,36 @@ export function WoodenShelf() {
     setActiveId(String(event.active.id));
   }
 
+  // Reine Anzeige-Vorschau: zeigt einen Platzhalter in der gerade
+  // überflogenen Reihe, solange die echten Listen unangetastet bleiben (die
+  // Datenänderung passiert ausschließlich in handleDragEnd).
+  function handleDragOver(event: DragOverEvent) {
+    const { active, over } = event;
+    const sourceRow = dragStartRowRef.current;
+    if (!over || sourceRow === null) {
+      setOverInfo(null);
+      return;
+    }
+    const overId = String(over.id);
+    const destRow = overId.startsWith("row-") ? Number(overId.slice(4)) : findRowIndex(tiers, overId);
+    if (destRow === -1 || destRow === sourceRow) {
+      setOverInfo(null);
+      return;
+    }
+    if (overId.startsWith("row-")) {
+      const draggedRect = active.rect.current.translated ?? active.rect.current.initial;
+      if (!draggedRect) {
+        setOverInfo(null);
+        return;
+      }
+      const centerX = draggedRect.left + draggedRect.width / 2;
+      setOverInfo({ row: destRow, index: dropIndexFromPosition(destRow, String(active.id), centerX) });
+    } else {
+      const index = tiers[destRow].findIndex((b) => b.id === overId);
+      setOverInfo({ row: destRow, index: index === -1 ? tiers[destRow].length : index });
+    }
+  }
+
   function handleDragEnd(event: DragEndEvent) {
     const { active, over } = event;
     const activeBookId = String(active.id);
@@ -165,6 +228,7 @@ export function WoodenShelf() {
     dragStartRowRef.current = null;
     dragStartTiersRef.current = null;
     setActiveId(null);
+    setOverInfo(null);
 
     if (!over || sourceRow === null) {
       setLocalTiers(null);
@@ -202,7 +266,15 @@ export function WoodenShelf() {
           ? destItems.length
           : Math.min(dropIndexFromPosition(destRow, activeBookId, draggedCenterX), destItems.length);
     } else {
-      overIndex = destItems.findIndex((b) => b.id === overId);
+      // Index im ursprünglichen (noch nicht um das gezogene Buch bereinigten)
+      // Array suchen, nicht in destItems: destItems hat bei einer
+      // Umsortierung innerhalb derselben Reihe das gezogene Buch bereits
+      // entfernt, wodurch alle Indizes ab dessen alter Position um eins nach
+      // vorne rücken. Ein Index aus dem Original-Array lässt sich direkt ins
+      // bereinigte Array einfügen (genau wie bei array-move) und ergibt immer
+      // die gewünschte Zielposition – unabhängig davon, ob das gezogene Buch
+      // vorher links oder rechts vom Zielbuch lag.
+      overIndex = baseTiers[destRow].findIndex((b) => b.id === overId);
       if (overIndex === -1) overIndex = destItems.length;
     }
 
@@ -257,8 +329,16 @@ export function WoodenShelf() {
 
             <div className="relative z-10 -mb-px">
               <ShelfPediment />
-              <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-2">
-                <HeidelbergSkyline className="h-16 w-full max-w-[400px] px-3 sm:h-20" />
+              <div className="pointer-events-none absolute inset-0 flex items-end justify-center pb-1.5">
+                {/* Keine feste Höhe: die Breite bestimmt die Höhe im
+                    Seitenverhältnis der Zeichnung selbst (viewBox 600x170),
+                    damit sie auf jeder Bildschirmgröße im selben Verhältnis
+                    zum Bogen steht und ihn proportional ausfüllt, statt bei
+                    schmalen Bildschirmen zu "schweben". */}
+                <HeidelbergSkyline
+                  className="w-full max-w-[560px] px-4"
+                  style={{ aspectRatio: "600 / 170" }}
+                />
               </div>
             </div>
 
@@ -308,7 +388,11 @@ export function WoodenShelf() {
                       collisionDetection={pointerWithin}
                       onDragStart={handleDragStart}
                       onDragEnd={handleDragEnd}
-                      onDragCancel={() => setActiveId(null)}
+                      onDragOver={handleDragOver}
+                      onDragCancel={() => {
+                        setActiveId(null);
+                        setOverInfo(null);
+                      }}
                     >
                       {tiers.map((row, rowIndex) => (
                         <div key={rowIndex}>
@@ -316,6 +400,14 @@ export function WoodenShelf() {
                             rowIndex={rowIndex}
                             items={row}
                             onOpen={(item) => setSelected(item)}
+                            ghost={
+                              overInfo && overInfo.row === rowIndex && activeId
+                                ? (() => {
+                                    const activeBook = flatBooks.find((b) => b.id === activeId);
+                                    return activeBook ? { index: overInfo.index, item: activeBook } : null;
+                                  })()
+                                : null
+                            }
                           />
                           <div className="relative h-3.5 rounded-[2px] bg-[linear-gradient(180deg,#6b4423_0%,#4a2e16_55%,#2e1c0d_100%)] shadow-[0_4px_6px_rgba(0,0,0,0.5)]">
                             <div
