@@ -88,29 +88,6 @@ export function ShelfCrest({ className }: { className?: string }) {
   );
 }
 
-export function ShelfSconce({
-  className,
-  delay = 0,
-}: {
-  className?: string;
-  delay?: number;
-}) {
-  const gradId = useId();
-  return (
-    <svg viewBox="0 0 20 36" className={className} aria-hidden="true">
-      <GoldDefs id={gradId} />
-      <path d="M10 36V18M4 18h12l-2-4H6l-2 4Z" fill={`url(#${gradId})`} />
-      <path d="M10 18c-1.5-3-1.5-6 0-9" fill="none" stroke={`url(#${gradId})`} strokeWidth="1" />
-      <path
-        d="M10 9c-2 2-3 4-2 6 0.6 1.3 2 1.8 2 1.8s1.4-0.5 2-1.8c1-2 0-4-2-6Z"
-        fill="#ffdf8a"
-        className="shelf-flame"
-        style={{ animationDelay: `${delay}s` }}
-      />
-    </svg>
-  );
-}
-
 export function ShelfFoot({ className }: { className?: string }) {
   const gradId = useId();
   return (
@@ -189,68 +166,6 @@ export function WoodGrainOverlay({ className }: { className?: string }) {
         <feColorMatrix type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0.9 0 0 0 0" />
       </filter>
       <rect width="100%" height="100%" filter={`url(#${filterId})`} opacity="0.1" />
-    </svg>
-  );
-}
-
-// Dekorativer Kaminkamin neben dem Regal: Steinsims per CSS-Gradienten,
-// flackerndes Feuer per wiederverwendeter .shelf-flame-Keyframe.
-export function Fireplace({ className }: { className?: string }) {
-  return (
-    <div className={cn("relative", className)} aria-hidden="true">
-      <div className="absolute inset-0 rounded-t-[45%] bg-[linear-gradient(160deg,#6b5847_0%,#453626_55%,#2b2015_100%)] shadow-[0_14px_26px_rgba(0,0,0,0.55)]" />
-      <div className="absolute inset-x-[-10%] top-[20%] h-[7%] rounded-[2px] bg-[linear-gradient(180deg,#7a6552,#3c3025)] shadow-[0_4px_8px_rgba(0,0,0,0.45)]" />
-      <div className="absolute inset-x-[16%] top-[30%] bottom-[8%] overflow-hidden rounded-t-[55%] bg-[radial-gradient(ellipse_at_50%_100%,#2a1208_0%,#140a06_75%)]">
-        <div
-          className="shelf-flame absolute inset-x-[14%] bottom-0 h-[75%] rounded-t-full bg-[radial-gradient(ellipse_at_50%_100%,#ffe29a_0%,#ff9d3c_40%,#d4480f_75%,transparent_100%)]"
-          style={{ animationDuration: "2.2s" }}
-        />
-        <div
-          className="shelf-flame absolute inset-x-[40%] bottom-0 h-[55%] rounded-t-full bg-[radial-gradient(ellipse_at_50%_100%,#fff3c4_0%,#ffb347_45%,#c23a0d_80%,transparent_100%)]"
-          style={{ animationDelay: "0.6s", animationDuration: "2.6s" }}
-        />
-        <div className="pointer-events-none absolute inset-0 animate-[shelf-glow-pulse_3.4s_ease-in-out_infinite] bg-[radial-gradient(ellipse_at_50%_100%,rgba(255,170,80,0.55)_0%,transparent_70%)]" />
-      </div>
-    </div>
-  );
-}
-
-// Teppich unterm Regal, damit das Kabinett sichtbar "im Raum steht".
-export function ShelfRug({ className }: { className?: string }) {
-  const gradId = useId();
-  return (
-    <svg
-      viewBox="0 0 300 56"
-      preserveAspectRatio="none"
-      className={className}
-      aria-hidden="true"
-    >
-      <radialGradient id={gradId} cx="50%" cy="30%" r="80%">
-        <stop offset="0%" stopColor="#7a2330" />
-        <stop offset="65%" stopColor="#4a1620" />
-        <stop offset="100%" stopColor="#2e0e15" />
-      </radialGradient>
-      <ellipse cx="150" cy="26" rx="148" ry="22" fill={`url(#${gradId})`} opacity="0.9" />
-      <ellipse
-        cx="150"
-        cy="26"
-        rx="148"
-        ry="22"
-        fill="none"
-        stroke="#d9b24c"
-        strokeOpacity="0.4"
-        strokeWidth="1.5"
-      />
-      <ellipse
-        cx="150"
-        cy="26"
-        rx="112"
-        ry="14"
-        fill="none"
-        stroke="#d9b24c"
-        strokeOpacity="0.25"
-        strokeWidth="1"
-      />
     </svg>
   );
 }

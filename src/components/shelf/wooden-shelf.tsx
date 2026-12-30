@@ -10,18 +10,14 @@ import {
   type DragEndEvent,
 } from "@dnd-kit/core";
 import { SortableContext, arrayMove, rectSortingStrategy } from "@dnd-kit/sortable";
-import { restrictToParentElement } from "@dnd-kit/modifiers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { BookSpine } from "./book-spine";
 import {
-  Fireplace,
   ShelfBracket,
   ShelfCrest,
   ShelfFoot,
   ShelfPediment,
-  ShelfRug,
-  ShelfSconce,
   WoodGrainOverlay,
 } from "./shelf-ornaments";
 import { BookDetailDialog } from "@/components/library/book-detail-dialog";
@@ -36,18 +32,6 @@ import { useAuth } from "@/lib/auth/auth-provider";
 // spätestens nach 7 Büchern pro Fach wird ins nächste Stockwerk umgebrochen.
 const MIN_TIERS = 3;
 const MAX_PER_TIER = 7;
-
-// Feste Werte statt Math.random(): die Seite wird für den Static Export
-// einmal vorgerendert, zufällige Werte würden beim Hydrieren im Browser
-// nicht mehr zum serverseitig erzeugten HTML passen.
-const SPARKLES = [
-  { left: "8%", delay: "0s", duration: "6s", size: 3 },
-  { left: "22%", delay: "1.8s", duration: "7.5s", size: 2 },
-  { left: "41%", delay: "3.2s", duration: "6.8s", size: 3 },
-  { left: "63%", delay: "0.9s", duration: "7s", size: 2 },
-  { left: "78%", delay: "2.6s", duration: "6.3s", size: 3 },
-  { left: "91%", delay: "4.1s", duration: "7.2s", size: 2 },
-];
 
 export function WoodenShelf() {
   const { user } = useAuth();
@@ -65,6 +49,17 @@ export function WoodenShelf() {
 
   const reorderMutation = useMutation({
     mutationFn: (orderedIds: string[]) => persistShelfOrder(orderedIds),
+    onSuccess: (_data, orderedIds) => {
+      // Cache direkt auf die gerade gespeicherte Reihenfolge setzen, statt auf
+      // einen Refetch zu warten – sonst fällt die Anzeige beim Löschen von
+      // localOrder kurz auf die alte, noch nicht aktualisierte Reihenfolge
+      // zurück und die Bücher scheinen "zurückzuspringen".
+      queryClient.setQueryData<UserBookRow[]>(["shelf", user?.id], (current) => {
+        if (!current) return current;
+        const byId = new Map(current.map((b) => [b.id, b]));
+        return orderedIds.map((id) => byId.get(id)).filter((b): b is UserBookRow => !!b);
+      });
+    },
     onError: (error) => {
       toast.error(
         error instanceof Error ? error.message : "Sortierung konnte nicht gespeichert werden."
@@ -103,31 +98,12 @@ export function WoodenShelf() {
 
   return (
     <>
-      {/* Die Leseecke: eine eigene, dämmrige Szene statt freistehendem Kasten
-          auf hellem Seitenhintergrund – nur dieser Abschnitt bekommt den
-          dunklen, warmen Look. */}
+      {/* Die Leseecke: ein eigener, dämmriger Bereich statt freistehendem
+          Kasten auf hellem Seitenhintergrund – nur dieser Abschnitt bekommt
+          den dunklen, warmen Look. */}
       <div className="relative overflow-hidden rounded-3xl bg-[radial-gradient(ellipse_at_50%_15%,#3c2a1d_0%,#1c140e_55%,#0d0a07_100%)] px-4 py-10 shadow-[inset_0_0_80px_rgba(0,0,0,0.6)] sm:px-10">
-        {/* Dezent driftende Funken im Kerzen-/Kaminlicht */}
-        {SPARKLES.map((s, i) => (
-          <span
-            key={i}
-            aria-hidden
-            className="pointer-events-none absolute bottom-10 animate-[sparkle-drift_ease-in-out_infinite] rounded-full"
-            style={{
-              left: s.left,
-              width: s.size,
-              height: s.size,
-              background: "radial-gradient(circle, #ffe9b0 0%, rgba(255,210,120,0) 70%)",
-              animationDelay: s.delay,
-              animationDuration: s.duration,
-            }}
-          />
-        ))}
-
-        <div className="relative mx-auto flex max-w-3xl items-end gap-3 sm:gap-6">
-          <Fireplace className="hidden aspect-[3/4] w-16 shrink-0 self-end sm:block md:w-24" />
-
-          <div className="relative min-w-0 flex-1">
+        <div className="relative mx-auto max-w-3xl">
+          <div className="relative min-w-0">
             {/* Warmer, märchenhafter Schein hinter dem Kabinett */}
             <div
               aria-hidden
@@ -146,13 +122,9 @@ export function WoodenShelf() {
               <ShelfBracket className="absolute top-0 left-0 h-6 w-5 -translate-x-0.5 -translate-y-1 opacity-70" />
               <ShelfBracket className="absolute top-0 right-0 h-6 w-5 translate-x-0.5 -translate-y-1 scale-x-[-1] opacity-70" />
 
-              {/* Giebelinhalt: Wappen, Leuchter, Namensplakette */}
+              {/* Giebelinhalt: Wappen, Namensplakette */}
               <div className="relative mb-3 flex flex-col items-center">
-                <div className="flex w-full items-start justify-between px-1">
-                  <ShelfSconce className="h-9 w-auto -translate-y-1" />
-                  <ShelfCrest className="h-10 w-28 shrink-0 text-[#d9b24c]" />
-                  <ShelfSconce className="h-9 w-auto -translate-y-1 scale-x-[-1]" delay={1.3} />
-                </div>
+                <ShelfCrest className="h-10 w-28 shrink-0 text-[#d9b24c]" />
                 <div className="-mt-1 rounded-sm border border-[#caa54a]/40 bg-[linear-gradient(180deg,#5a3c1e,#3a2410)] px-4 py-0.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
                   <span
                     className="font-heading text-[11px] tracking-[0.2em] uppercase"
@@ -177,7 +149,6 @@ export function WoodenShelf() {
                   <DndContext
                     sensors={sensors}
                     collisionDetection={closestCenter}
-                    modifiers={[restrictToParentElement]}
                     onDragEnd={handleDragEnd}
                   >
                     <SortableContext items={books.map((b) => b.id)} strategy={rectSortingStrategy}>
@@ -230,8 +201,6 @@ export function WoodenShelf() {
                 <ShelfFoot className="h-6 w-6 scale-x-[-1] opacity-80" />
               </div>
             </div>
-
-            <ShelfRug className="relative z-0 mx-auto -mt-1 h-9 w-[82%] sm:h-12" />
           </div>
         </div>
       </div>
