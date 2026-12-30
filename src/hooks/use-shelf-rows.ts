@@ -5,7 +5,11 @@ const GAP = 6;
 // Packt Buecher zeilenweise entlang der verfuegbaren Breite (wie Baende, die
 // man nebeneinander in ein Regalbrett stellt), damit jede Zeile ein eigenes
 // Regalbrett darunter bekommen kann.
-export function useShelfRows<T>(items: T[], widthOf: (item: T) => number) {
+export function useShelfRows<T>(
+  items: T[],
+  widthOf: (item: T) => number,
+  maxPerRow: number = Infinity
+) {
   const [containerWidth, setContainerWidth] = useState(0);
   const observerRef = useRef<ResizeObserver | null>(null);
 
@@ -30,7 +34,9 @@ export function useShelfRows<T>(items: T[], widthOf: (item: T) => number) {
     for (const item of items) {
       const width = widthOf(item);
       const additional = currentRow.length > 0 ? width + GAP : width;
-      if (currentWidth + additional > containerWidth && currentRow.length > 0) {
+      const exceedsWidth = currentWidth + additional > containerWidth;
+      const exceedsCount = currentRow.length >= maxPerRow;
+      if ((exceedsWidth || exceedsCount) && currentRow.length > 0) {
         rows.push(currentRow);
         currentRow = [item];
         currentWidth = width;

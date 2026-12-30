@@ -4,7 +4,15 @@ import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { motion } from "motion/react";
 import { cn } from "@/lib/utils";
-import { spineColor, spineHeight, spineTextColor, spineWidth } from "@/lib/shelf-visuals";
+import {
+  GOLD_GRADIENT,
+  GOLD_GRADIENT_HORIZONTAL,
+  spineBackground,
+  spineHeight,
+  spineOrnamentVariant,
+  spineWidth,
+} from "@/lib/shelf-visuals";
+import { SpineOrnament } from "./shelf-ornaments";
 import type { UserBookRow } from "@/lib/queries/library";
 
 export function BookSpine({ item, onOpen }: { item: UserBookRow; onOpen: () => void }) {
@@ -14,8 +22,8 @@ export function BookSpine({ item, onOpen }: { item: UserBookRow; onOpen: () => v
 
   const width = spineWidth(item.books.page_count);
   const height = spineHeight(item.id);
-  const background = spineColor(item.id);
-  const color = spineTextColor(item.id);
+  const background = spineBackground(item.id);
+  const ornament = spineOrnamentVariant(item.id);
 
   return (
     <button
@@ -39,15 +47,59 @@ export function BookSpine({ item, onOpen }: { item: UserBookRow; onOpen: () => v
     >
       <motion.div
         layoutId={`shelf-cover-${item.id}`}
-        style={{ width, height, background, color }}
-        className="relative flex flex-col items-center justify-between rounded-[3px] px-1 py-2 shadow-[inset_2px_0_0_rgba(255,255,255,0.15),inset_-2px_0_0_rgba(0,0,0,0.25),0_2px_3px_rgba(0,0,0,0.25)] transition-transform duration-150 ease-out group-hover:-translate-y-2 group-active:cursor-grabbing"
+        style={{ width, height, backgroundImage: background }}
+        className="relative flex flex-col items-center overflow-hidden rounded-[2px] py-2.5 shadow-[inset_1.5px_0_0_rgba(255,255,255,0.12),inset_-1.5px_0_0_rgba(0,0,0,0.35),0_3px_6px_rgba(0,0,0,0.4)] transition-transform duration-150 ease-out group-hover:-translate-y-2 group-active:cursor-grabbing"
       >
+        {/* Leder-Faser-Textur */}
+        <div
+          className="pointer-events-none absolute inset-0 opacity-[0.15] mix-blend-overlay"
+          style={{
+            backgroundImage:
+              "repeating-linear-gradient(115deg, rgba(255,255,255,0.5) 0px, rgba(255,255,255,0.5) 1px, transparent 1px, transparent 3px)",
+          }}
+        />
+        {/* Vignette für Tiefe */}
+        <div className="pointer-events-none absolute inset-0 shadow-[inset_0_10px_12px_-8px_rgba(0,0,0,0.6),inset_0_-10px_12px_-8px_rgba(0,0,0,0.6)]" />
+
+        {/* Oberer goldener Bund */}
+        <div
+          className="mb-1.5 h-[3px] w-[70%] shrink-0 rounded-full shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
+          style={{ backgroundImage: GOLD_GRADIENT_HORIZONTAL }}
+        />
+
+        <SpineOrnament
+          variant={ornament}
+          className="mb-1.5 h-4 w-4 shrink-0 drop-shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
+        />
+
         <span
-          className="line-clamp-[8] max-h-full overflow-hidden text-center text-[11px] leading-tight font-semibold tracking-tight"
-          style={{ writingMode: "vertical-rl" }}
+          className="line-clamp-[9] min-h-0 flex-1 overflow-hidden px-0.5 text-center text-[11px] leading-tight font-semibold tracking-tight"
+          style={{
+            writingMode: "vertical-rl",
+            backgroundImage: GOLD_GRADIENT,
+            WebkitBackgroundClip: "text",
+            backgroundClip: "text",
+            color: "transparent",
+            textShadow: "0 1px 0 rgba(0,0,0,0.5)",
+          }}
         >
           {item.books.title}
         </span>
+
+        {/* Unterer goldener Bund */}
+        <div
+          className="mt-1.5 h-[3px] w-[70%] shrink-0 rounded-full shadow-[0_1px_1px_rgba(0,0,0,0.5)]"
+          style={{ backgroundImage: GOLD_GRADIENT_HORIZONTAL }}
+        />
+
+        {/* Dezenter magischer Schimmer beim Hover */}
+        <div
+          className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -skew-x-12 opacity-0 group-hover:animate-[shelf-shimmer_1.1s_ease-out]"
+          style={{
+            backgroundImage:
+              "linear-gradient(90deg, transparent, rgba(255,230,150,0.45), transparent)",
+          }}
+        />
       </motion.div>
     </button>
   );

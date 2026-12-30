@@ -9,7 +9,6 @@ export default function ProfilePage() {
         <ProfileHeader />
 
         <div className="mt-10">
-          <h2 className="font-heading mb-3 text-lg font-semibold">Mein Bücherregal</h2>
           <WoodenShelf />
         </div>
       </div>
