@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { BookOpen, LibraryBig, Users, LogOut } from "lucide-react";
+import { BookOpen, LibraryBig, Search, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/lib/auth/auth-provider";
 
@@ -25,9 +25,9 @@ export function Navbar() {
               </Link>
             </Button>
             <Button asChild variant="ghost" size="sm">
-              <Link href="/friends">
-                <Users className="size-4" />
-                Freunde
+              <Link href="/search">
+                <Search className="size-4" />
+                Entdecken
               </Link>
             </Button>
             <Button variant="ghost" size="sm" onClick={() => signOut()}>
